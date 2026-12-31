@@ -1,0 +1,147 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  fmt:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install nasm
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: clippy
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install nasm and ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm ffmpeg
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: test
+      - name: Set up Opus RFC 6716 / RFC 8251 test vectors
+        run: |
+          vectors="$RUNNER_TEMP/opus-vectors"
+          mkdir -p "$vectors"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+            -o "$vectors/opus_testvectors.tar.gz" \
+            https://opus-codec.org/static/testvectors/opus_testvectors.tar.gz
+          echo "94ac78ca4f74c4e43bc9fe4ec1ad0aa36f38ab90f45b0727c40dd1e96096e767  $vectors/opus_testvectors.tar.gz" | sha256sum -c -
+          tar -xzf "$vectors/opus_testvectors.tar.gz" -C "$vectors"
+
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+            -o "$vectors/opus_testvectors-rfc8251.tar.gz" \
+            https://opus-codec.org/static/testvectors/opus_testvectors-rfc8251.tar.gz
+          echo "6b26a22f9ba87b2b836906a9bb7afec5f8e54d49553b1200382520ee6fedfa55  $vectors/opus_testvectors-rfc8251.tar.gz" | sha256sum -c -
+          tar -xzf "$vectors/opus_testvectors-rfc8251.tar.gz" -C "$vectors"
+
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
+            -o "$vectors/opus_compare.c" \
+            https://raw.githubusercontent.com/xiph/opus/ddbe48383984d56acd9e1ab6a090c54ca6b735a6/src/opus_compare.c
+          echo "387e5486b93899b012065f1c71fe27d96eade36a7c0bd419f03945d124a110c7  $vectors/opus_compare.c" | sha256sum -c -
+          cc -O2 "$vectors/opus_compare.c" -lm -o "$vectors/opus_compare"
+          echo "MIX_TEST_OPUS_VECTORS=$vectors" >> "$GITHUB_ENV"
+      - name: Run workspace tests with ffmpeg oracle required
+        env:
+          MIX_TEST_REQUIRE_FFMPEG: "1"
+        run: cargo test --locked --workspace --all-targets
+      - name: Run README examples
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          av_bin="$PWD/target/debug/av"
+          "$av_bin" convert services/av/tests/fixtures/still.svg "$tmp/photo.png"
+          (
+            cd "$tmp"
+            "$av_bin" convert photo.png photo.avif --max-size 1280
+            "$av_bin" slideshow photo.png photo.avif slideshow.mp4 --each 2s --size 640x360
+            "$av_bin" probe slideshow.mp4
+          )
+      - name: Verify version stamp (release, commit, dirty tree)
+        run: |
+          short_sha="${GITHUB_SHA:0:12}"
+          clean="$(MIX_BUILD_STAMP=1 cargo run --locked -p av -- --version)"
+          echo "clean: $clean"
+          case "$clean" in
+            "av 0.1.2 (${short_sha}, built "*) ;;
+            *) echo "unexpected clean version: $clean" >&2; exit 1 ;;
+          esac
+          trap 'rm -f _dirty_version_check' EXIT
+          touch _dirty_version_check
+          dirty="$(MIX_BUILD_STAMP=1 MIX_RELEASE_VERSION=0.1.2-ci cargo run --locked -p av -- --version)"
+          echo "dirty: $dirty"
+          case "$dirty" in
+            "av 0.1.2-ci (0.1.2, ${short_sha}-dirty, built "*) ;;
+            *) echo "unexpected dirty release version: $dirty" >&2; exit 1 ;;
+          esac
+
+  no-default-features:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: no-default-features
+      - name: Build media-av1 without default features (pure Rust, no nasm)
+        run: cargo build --locked -p media-av1 --no-default-features
+      - name: Install nasm
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm
+      - name: Build av without default features
+        run: cargo build --locked -p av --no-default-features
+
+  deny:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check advisories bans licenses sources

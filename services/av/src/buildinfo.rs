@@ -25,12 +25,10 @@ impl BuildInfo {
         let dirty = if self.git_dirty { "-dirty" } else { "" };
         let built = self.build_time;
         match self.release {
-            Some(release) => {
-                format!(
-                    "{} {release} ({}, {sha}{dirty}, built {built})",
-                    self.pkg, self.version
-                )
-            }
+            Some(release) => format!(
+                "{} {release} ({}, {sha}{dirty}, built {built})",
+                self.pkg, self.version
+            ),
             None => format!("{} {} ({sha}{dirty}, built {built})", self.pkg, self.version),
         }
     }
