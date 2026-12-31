@@ -121,7 +121,7 @@ fn encode_alternative(
 }
 
 fn main() -> ExitCode {
-    buildinfo::exit_on_version!();
+    av::buildinfo::exit_on_version();
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
     let Some(command) = command.as_deref().and_then(|s| s.to_str()) else {

@@ -1,0 +1,30 @@
+av
+Copyright (c) 2026 Mark Constable <mc@mixviu.ai>
+Licensed MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE).
+
+Third-party material:
+
+- craft-video, craft-media, craft-audio, craft-cms, craft-color, craft-gif,
+  craft-jpeg and craft-webp from https://github.com/storytold/craft-libs at
+  revision 1076f1a27c8b07c367d4f53dac715e18b1a8203a as unmodified git
+  dependencies, licensed MIT OR Apache-2.0.
+  Copyright (c) 2026 ArtCraft Team and the craft-libs contributors.
+  See provenance/licences/craft-libs/ for the upstream LICENSE-MIT,
+  LICENSE-APACHE and NOTICE, and provenance/artcraft.md for the dependency
+  record.
+
+- opus-pure 0.2.3 (vendored with a local patch under vendor/opus-pure/),
+  licensed BSD-3-Clause. See vendor/opus-pure/LICENSE,
+  vendor/opus-pure/ATTRIBUTION.md, vendor/opus-pure/PATCHES.md,
+  provenance/opus-codecs.LICENSE and provenance/media-opus.md.
+
+- rav1d from https://github.com/memorysafety/rav1d at revision
+  2e7216c20ac2a75de204d6c8d7268b75a45959b4, licensed BSD-2-Clause.
+  See provenance/rav1d.md.
+
+- Test fixture fonts under services/av/tests/fixtures/ (used only in
+  integration tests, not compiled into the av binary), licensed under the
+  SIL Open Font License 1.1:
+  - LiberationSans-Regular.ttf (services/av/tests/fixtures/OFL-Liberation.txt)
+  - NotoSans-Regular.ttf (services/av/tests/fixtures/OFL-Noto.txt)
+  - Inter-SemiBold.ttf (services/av/tests/fixtures/OFL-Inter.txt)

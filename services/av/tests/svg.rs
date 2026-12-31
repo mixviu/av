@@ -11,9 +11,9 @@ const TEXT_SVG: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='96' heigh
     <rect width='96' height='48' fill='white'/>
     <text class='title' x='10' y='30'><tspan>Hello</tspan></text>
 </svg>";
-const LIBERATION: &[u8] = include_bytes!("../../../share/fonts/LiberationSans-Regular.ttf");
-const NOTO: &[u8] = include_bytes!("../../../share/fonts/NotoSans-Regular.ttf");
-const INTER: &[u8] = include_bytes!("../../../libraries/toolkit/assets/fonts/Inter-SemiBold.ttf");
+const LIBERATION: &[u8] = include_bytes!("fixtures/LiberationSans-Regular.ttf");
+const NOTO: &[u8] = include_bytes!("fixtures/NotoSans-Regular.ttf");
+const INTER: &[u8] = include_bytes!("fixtures/Inter-SemiBold.ttf");
 
 fn text_inputs(root: &tempfile::TempDir) {
     fs::write(root.path().join("in.svg"), TEXT_SVG).unwrap();
