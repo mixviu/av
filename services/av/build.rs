@@ -40,7 +40,10 @@ fn main() {
 
     println!("cargo:rustc-env=MIX_GIT_SHA={sha}");
     println!("cargo:rustc-env=MIX_GIT_SHA_FULL={sha_full}");
-    println!("cargo:rustc-env=MIX_GIT_DIRTY={}", if dirty { 1 } else { 0 });
+    println!(
+        "cargo:rustc-env=MIX_GIT_DIRTY={}",
+        if dirty { 1 } else { 0 }
+    );
 
     let built = if stamped {
         build_time()

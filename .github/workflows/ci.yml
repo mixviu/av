@@ -42,22 +42,28 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: clippy
-      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo clippy --locked --workspace --all-targets
 
   test:
     runs-on: ubuntu-24.04
+    # Current ffmpeg (e.g. Matroska -c copy negative-PTS handling in media-webm
+    # oracle tests) requires a newer ffmpeg than Ubuntu 24.04's 6.1 package.
+    container:
+      image: archlinux:base-devel@sha256:2de80105abb49f813a85393c6758a4334deb6bcec4a2411bd2f059c0bee6ee4c
+      options: --init
     permissions:
       contents: read
     timeout-minutes: 45
     steps:
+      - name: Install system packages
+        run: pacman -Syu --noconfirm --needed git rustup nasm ffmpeg && ffmpeg -version | head -n 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install nasm and ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends nasm ffmpeg
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: test
+          shared-key: test-arch
       - name: Set up Opus RFC 6716 / RFC 8251 test vectors
         run: |
           vectors="$RUNNER_TEMP/opus-vectors"

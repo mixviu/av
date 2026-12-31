@@ -29,7 +29,10 @@ impl BuildInfo {
                 "{} {release} ({}, {sha}{dirty}, built {built})",
                 self.pkg, self.version
             ),
-            None => format!("{} {} ({sha}{dirty}, built {built})", self.pkg, self.version),
+            None => format!(
+                "{} {} ({sha}{dirty}, built {built})",
+                self.pkg, self.version
+            ),
         }
     }
 
