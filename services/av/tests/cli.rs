@@ -104,7 +104,7 @@ fn version_reports_buildinfo() {
     assert!(output.status.success());
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
-        format!("{}\n", buildinfo::build_info!().line())
+        format!("{}\n", av::buildinfo::build_info().line())
     );
 
     let output = Command::new(env!("CARGO_BIN_EXE_av"))

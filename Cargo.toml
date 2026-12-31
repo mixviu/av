@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+exclude = ["vendor"]
+members = [
+    "libraries/media/audio",
+    "libraries/media/av1",
+    "libraries/media/frame",
+    "libraries/media/opus",
+    "libraries/media/quality",
+    "libraries/media/vfl",
+    "libraries/media/webm",
+    "libraries/svg-image",
+    "services/av",
+]
+
+[workspace.package]
+version = "0.1.2"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/mixviu/av"
+
+[workspace.lints.rust]
+warnings = "allow"
+
+[workspace.lints.clippy]
+mod_module_files = "deny"
+
+[workspace.dependencies]
+libc = { version = "=0.2.189" }
+resvg = { version = "=0.45.1", default-features = false, features = ["raster-images"] }
+serde = { version = "=1.0.230", features = ["derive", "rc"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sha2 = { version = "=0.10.9" }
+svg-image = { path = "libraries/svg-image" }
+tempfile = "=3.27.0"
+
+[patch.crates-io]
+opus-pure = { path = "vendor/opus-pure" }
+
+[profile.release]
+codegen-units = 1
+debug = "line-tables-only"
+lto = "fat"
+split-debuginfo = "packed"
+strip = "symbols"
+
+[profile.release-fast]
+codegen-units = 16
+inherits = "release"
+lto = false
